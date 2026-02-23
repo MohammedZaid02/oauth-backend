@@ -1,0 +1,122 @@
+{
+  "info": {
+    "_postman_id": "auth-system-collection",
+    "name": "Auth System API",
+    "description": "JWT Auth API — access token (15m) + refresh token (7d).\n\n## Order to run\n1. Register → auto-returns accessToken + refreshToken in response\n2. Login → returns accessToken + refreshToken in response\n3. Get Me → uses {{accessToken}}\n4. Refresh Token → uses cookie\n5. Logout → clears session\n\n## Variables\n- baseUrl: http://localhost:5000\n- accessToken: auto-filled after Login",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"Secret123\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "description": "Create a new account. Returns accessToken + refreshToken directly in the response body.\n\nPassword rules: min 8 chars, uppercase + lowercase + digit.\nReturns 201 on success, 409 if email taken, 422 on validation error."
+      }
+    },
+    {
+      "name": "Register — Validation Error",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"X\",\n  \"email\": \"not-an-email\",\n  \"password\": \"weak\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "description": "Should return 422 with field-level validation errors."
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"jane@example.com\",\n  \"password\": \"Secret123\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "description": "Authenticate and receive tokens.\n\nResponse body returns both:\n- accessToken (short-lived, 15m)\n- refreshToken (long-lived, 7d)\n\nThe refreshToken is ALSO set as an HttpOnly cookie for the frontend flow.\nCopy the accessToken into the {{accessToken}} collection variable to authorize protected requests."
+      }
+    },
+    {
+      "name": "Login — Wrong Password",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"jane@example.com\",\n  \"password\": \"WrongPassword1\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "description": "Should return 401 — same error message as wrong email (prevents user enumeration)."
+      }
+    },
+    {
+      "name": "Get Me",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/auth/me",
+        "description": "Returns the profile of the authenticated user.\n\nPaste the accessToken from Login into the {{accessToken}} collection variable, or set it in the Authorization tab."
+      }
+    },
+    {
+      "name": "Get Me — No Token (401 check)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/me",
+        "description": "Should return 401 — no Authorization header provided."
+      }
+    },
+    {
+      "name": "Refresh Token",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/refresh",
+        "description": "Returns a new accessToken using the HttpOnly refreshToken cookie.\nPostman desktop sends the cookie automatically after Login.\n\nRefresh token rotation: a new refresh token cookie is also issued."
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/auth/logout",
+        "description": "Revokes the session:\n1. Refresh token deleted from Redis\n2. Access token blacklisted in Redis (remaining TTL)\n3. Cookie cleared\n\nAfter this, the accessToken is rejected even if it hasn't expired yet."
+      }
+    },
+    {
+      "name": "Get Me — After Logout (blacklist check)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/auth/me",
+        "description": "Run this immediately after Logout.\nShould return 401 even though the JWT hasn't expired — proves Redis blacklist is working."
+      }
+    }
+  ]
+}

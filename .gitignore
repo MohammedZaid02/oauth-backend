@@ -1,0 +1,28 @@
+# ─── Dependencies ────────────────────────────────────────────────────────────
+node_modules/
+
+# ─── Build Output ────────────────────────────────────────────────────────────
+dist/
+build/
+
+# ─── Environment Variables ───────────────────────────────────────────────────
+# Catch ALL .env files (.env, .env.local, .env.production, .env.staging, etc.)
+.env*
+# Keep .env.example — it's safe to commit (no real secrets)
+!.env.example
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+
+# ─── TypeScript ──────────────────────────────────────────────────────────────
+*.tsbuildinfo
+
+# ─── OS / Editor ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
