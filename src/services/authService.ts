@@ -15,11 +15,11 @@ import config from '../config';
 
 // ─── Cookie Options ───────────────────────────────────────────────────────────
 const REFRESH_COOKIE_OPTIONS = {
-    httpOnly: true,       
-    secure: config.cookie.secure, 
-    sameSite: 'strict' as const,    
-    maxAge: 7 * 24 * 60 * 60 * 1000, 
-    path: '/api/auth',    
+    httpOnly: true,
+    secure: config.cookie.secure,
+    sameSite: 'strict' as const,
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: '/api/auth',
 };
 
 // ─── Register 
@@ -29,7 +29,7 @@ export const registerUser = async (
 ): Promise<ApiResponse<{ accessToken: string; refreshToken: string; user: object }>> => {
     const { name, email, password } = dto;
 
-   
+
     const existing = await User.findOne({ email });
     if (existing) {
         throw createApiError('Email is already registered', 409);
@@ -37,7 +37,7 @@ export const registerUser = async (
 
     const user = await User.create({ name, email, password });
 
-    
+
     const tokens: TokenPair = await generateTokenPair(
         user._id.toString(),
         user.email,
@@ -66,7 +66,7 @@ export const registerUser = async (
 export const loginUser = async (
     dto: LoginInput,
     res: Response
-): Promise<ApiResponse<{ accessToken: string; user: object }>> => {
+): Promise<ApiResponse<{ accessToken: string; refreshToken: string; user: object }>> => {
     const { email, password } = dto;
 
     // Must explicitly select password since schema uses `select: false`

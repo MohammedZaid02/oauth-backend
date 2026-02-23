@@ -34,7 +34,7 @@ export const generateTokenPair = async (
         algorithm: 'HS256',
     });
 
-    
+
     await redisClient.setex(
         refreshKey(userId, tokenId),
         config.jwt.refreshTtlSeconds,
@@ -60,7 +60,7 @@ export const revokeRefreshToken = async (
     await redisClient.del(refreshKey(userId, tokenId));
 };
 
-async (
+export const isRefreshTokenValid = async (
     userId: string,
     tokenId: string
 ): Promise<boolean> => {
@@ -73,7 +73,7 @@ export const blacklistAccessToken = async (
     token: string,
     remainingTtlSeconds: number
 ): Promise<void> => {
-   
+
     await redisClient.setex(
         blacklistKey(token),
         Math.max(remainingTtlSeconds, 1),

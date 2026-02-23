@@ -13,7 +13,7 @@ export const authRateLimiter = rateLimit({
 
     store: new RedisStore({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        sendCommand: (...args: string[]) => redisClient.call(...args) as any,
+        sendCommand: (...args: string[]) => (redisClient as any).call(args[0], ...args.slice(1)),
         prefix: 'rl:auth:',
     }),
 
